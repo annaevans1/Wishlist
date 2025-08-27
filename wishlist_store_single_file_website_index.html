@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>My Wishlist Store</title>
+  <style>
+    :root{
+      --bg:#0b0c10; /* deep charcoal */
+      --card:#111318;
+      --muted:#7b8191;
+      --text:#f4f6fb;
+      --accent:#70e1b5; /* mint */
+      --accent-2:#8cc6ff; /* sky */
+      --danger:#ff6b6b;
+      --shadow: 0 10px 30px rgba(0,0,0,.3);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: linear-gradient(180deg, #0b0c10 0%, #121420 100%);
+      color:var(--text);
+    }
+    a{color:var(--accent)}
+    .container{max-width:1100px; margin:0 auto; padding:24px}
+    header{display:flex; gap:16px; align-items:center; justify-content:space-between; flex-wrap:wrap}
+    .title{font-size: clamp(22px, 3vw, 32px); font-weight:800; letter-spacing:.3px}
+    .controls{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+    .chip{display:inline-flex; gap:8px; align-items:center; padding:10px 12px; border-radius:999px; background:#0f1117; border:1px solid #1c2130}
+    .chip input, .chip select{background:transparent; color:var(--text); border:none; outline:none; min-width:0}
+    .chip input::placeholder{color:#8a90a3}
+    .btn{border:none; background:linear-gradient(135deg, var(--accent), var(--accent-2)); color:#0a0f14; font-weight:700; padding:10px 14px; border-radius:12px; cursor:pointer; box-shadow: var(--shadow);}
+    .btn.secondary{background:#1a1f2e; color:var(--text); box-shadow:none; border:1px solid #242a3a}
+    .grid{display:grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap:16px; margin-top:18px}
+    .card{background: radial-gradient(120% 120% at 0% 0%, #151826 0%, #0f1220 100%); border:1px solid #1b2030; border-radius: var(--radius); overflow:hidden; box-shadow: var(--shadow); transition: transform .12s ease, box-shadow .12s ease;}
+    .card:hover{transform: translateY(-2px)}
+    .thumb{aspect-ratio: 4 / 3; width:100%; object-fit:cover; display:block; background:#0b0e18}
+    .card-body{padding:14px}
+    .name{font-weight:700; margin:0 0 6px}
+    .price{font-weight:800; color:var(--accent)}
+    .muted{color:var(--muted); font-size: 12px}
+    .empty{padding:48px; text-align:center; border:1px dashed #2b3147; border-radius:16px; color:#9aa1b6}
+
+    /* Modal */
+    dialog{border:none; border-radius:20px; width:min(760px, 92vw); padding:0; background:#0f1220; color:var(--text); box-shadow: var(--shadow)}
+    .modal-header{display:flex; align-items:center; justify-content:space-between; padding:18px 20px; border-bottom:1px solid #21263a}
+    .modal-body{display:grid; grid-template-columns: 1.1fr 1fr; gap:14px; padding:18px 20px}
+    .modal-body img{width:100%; border-radius:14px; object-fit:cover; aspect-ratio: 4/3; background:#0b0e18}
+    .tags{display:flex; gap:8px; flex-wrap:wrap}
+    .tag{background:#161a2a; border:1px solid #20263b; color:#9fb4ff; padding:4px 8px; border-radius:999px; font-size:12px}
+    .link-list{display:grid; gap:8px}
+    .link-item{display:flex; align-items:center; gap:8px; background:#0f1324; border:1px solid #1c2136; padding:10px 12px; border-radius:12px; text-decoration:none}
+    .modal-actions{display:flex; gap:8px; padding:0 20px 18px}
+
+    /* Admin panel */
+    .panel{margin-top:20px; padding:16px; border:1px solid #1d2235; border-radius:18px; background:#0f1220}
+    .panel h3{margin:0 0 8px}
+    .panel-grid{display:grid; gap:10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr))}
+    .field{display:grid; gap:6px}
+    .field input, .field textarea{width:100%; background:#0f1324; color:var(--text); border:1px solid #1c2136; border-radius:10px; padding:10px}
+    .field textarea{min-height:90px}
+    .pill{display:inline-flex; align-items:center; gap:6px; background:#151a2c; border:1px dashed #273052; padding:6px 10px; border-radius:999px; font-size:12px}
+    .help{font-size:12px; color:#97a0b9}
+    .row{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+
+    @media (max-width: 760px){
+      .modal-body{grid-template-columns: 1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title">🛍️ My Wishlist Store</div>
+      <div class="controls">
+        <label class="chip"><span>🔎</span><input id="search" placeholder="Search…" /></label>
+        <label class="chip">Sort by
+          <select id="sort">
+            <option value="price-asc">Price: Low → High</option>
+            <option value="price-desc">Price: High → Low</option>
+            <option value="name-asc">Name: A → Z</option>
+            <option value="newest">Newest added</option>
+          </select>
+        </label>
+        <button id="toggleEdit" class="btn secondary" title="Enable edit mode to add or change items">✏️ Edit mode</button>
+        <button id="exportBtn" class="btn secondary" title="Download your data as JSON">⬇️ Export</button>
+        <label class="btn secondary" for="importFile" title="Import JSON data">⬆️ Import</label>
+        <input id="importFile" type="file" accept="application/json" hidden />
+      </div>
+    </header>
+
+    <div id="grid" class="grid" aria-live="polite"></div>
+    <div id="empty" class="empty" hidden>
+      Your wishlist is empty. Click <strong>Edit mode</strong> to add your first item ✨
+    </div>
+
+    <!-- Admin panel -->
+    <section id="panel" class="panel" hidden>
+      <h3>➕ Add / Edit Item</h3>
+      <div class="panel-grid">
+        <label class="field"><span>Name</span><input id="f-name" placeholder="e.g., Dyson Airwrap" /></label>
+        <label class="field"><span>Price (number)</span><input id="f-price" type="number" min="0" step="0.01" placeholder="e.g., 349.99" /></label>
+        <label class="field"><span>Image URL</span><input id="f-image" placeholder="https://…" /></label>
+        <label class="field"><span>Tags (comma‑separated)</span><input id="f-tags" placeholder="e.g., beauty, hair" /></label>
+        <label class="field" style="grid-column: 1/-1"><span>Description / Notes</span><textarea id="f-notes" placeholder="Why I want it, size, color, etc."></textarea></label>
+        <label class="field" style="grid-column: 1/-1"><span>Links (one per line)</span><textarea id="f-links" placeholder="https://shop.com/item…"></textarea></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button id="saveBtn" class="btn">Save item</button>
+        <button id="resetBtn" class="btn secondary">Reset form</button>
+        <span class="help">Tip: images must be public URLs. You can host pictures on Google Photos (shareable link), Imgur, or your own drive.</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- Product modal -->
+  <dialog id="modal">
+    <div class="modal-header">
+      <div style="font-weight:800" id="m-name">Item</div>
+      <button id="m-close" class="btn secondary">Close</button>
+    </div>
+    <div class="modal-body">
+      <div>
+        <img id="m-image" alt="" />
+      </div>
+      <div>
+        <div class="row" style="justify-content:space-between">
+          <div class="price" id="m-price">£0.00</div>
+          <div class="muted" id="m-added"></div>
+        </div>
+        <div class="tags" id="m-tags" style="margin:10px 0 6px"></div>
+        <div class="help" id="m-notes"></div>
+        <div style="margin-top:12px; font-weight:700">Links</div>
+        <div class="link-list" id="m-links"></div>
+        <div class="modal-actions" style="margin-top:14px; padding:0">
+          <button id="m-edit" class="btn secondary">Edit</button>
+          <button id="m-delete" class="btn" style="background: linear-gradient(135deg, var(--danger), #ff8e8e); color:#0a0f14">Delete</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    /******************************
+     * Tiny Wishlist Store (No backend)
+     * - Stores data in localStorage
+     * - Import/Export JSON
+     * - Search + Sort + Modal details
+     * - Optional Edit mode UI
+     ******************************/
+
+    const KEY = 'wishlist.store.v1';
+
+    /** @type {Array<{id:string,name:string,price:number,image:string,notes:string,tags:string[],links:string[],created:string}>} */
+    let items = [];
+    let editMode = false;
+    let editingId = null;
+
+    const $ = sel => document.querySelector(sel);
+    const $$ = sel => Array.from(document.querySelectorAll(sel));
+
+    const elGrid = $('#grid');
+    const elEmpty = $('#empty');
+    const elSort = $('#sort');
+    const elSearch = $('#search');
+    const elPanel = $('#panel');
+    const elToggleEdit = $('#toggleEdit');
+
+    const fName = $('#f-name');
+    const fPrice = $('#f-price');
+    const fImage = $('#f-image');
+    const fTags = $('#f-tags');
+    const fNotes = $('#f-notes');
+    const fLinks = $('#f-links');
+
+    const saveBtn = $('#saveBtn');
+    const resetBtn = $('#resetBtn');
+
+    const modal = $('#modal');
+    const mClose = $('#m-close');
+    const mName = $('#m-name');
+    const mPrice = $('#m-price');
+    const mImage = $('#m-image');
+    const mTags = $('#m-tags');
+    const mNotes = $('#m-notes');
+    const mLinks = $('#m-links');
+    const mAdded = $('#m-added');
+    const mEdit = $('#m-edit');
+    const mDelete = $('#m-delete');
+
+    const exportBtn = $('#exportBtn');
+    const importFile = $('#importFile');
+
+    // Utils
+    const fmt = new Intl.NumberFormat(undefined, { style:'currency', currency:'GBP' });
+    const money = n => {
+      if(isNaN(n)) return '—';
+      try{ return fmt.format(n) }catch{ return '£' + (+n).toFixed(2) }
+    };
+    const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+    function load(){
+      try{
+        const raw = localStorage.getItem(KEY);
+        items = raw ? JSON.parse(raw) : sampleData();
+      }catch(e){ items = sampleData(); }
+    }
+    function save(){ localStorage.setItem(KEY, JSON.stringify(items)); }
+
+    function sampleData(){
+      // A few starter items you can delete
+      return [
+        { id: uid(), name:'Ravello Ceramic Mug', price:14.5, image:'https://images.unsplash.com/photo-1541167760496-1628856ab772?q=80&w=1200&auto=format&fit=crop', notes:'Cute kitchen mug in seafoam green', tags:['home','kitchen'], links:['https://example.com/product/1'], created:new Date().toISOString() },
+        { id: uid(), name:'Capri Linen Dress', price:89, image:'https://images.unsplash.com/photo-1542060748-10c28b62716f?q=80&w=1200&auto=format&fit=crop', notes:'Size M, color: white', tags:['fashion'], links:['https://example.com/product/2'], created:new Date(Date.now()-864e5*2).toISOString() },
+        { id: uid(), name:'Niche Perfume – Citrus', price:120, image:'https://images.unsplash.com/photo-1541643600914-78b084683601?q=80&w=1200&auto=format&fit=crop', notes:'30–50ml, fresh citrus note', tags:['perfume'], links:['https://example.com/product/3'], created:new Date(Date.now()-864e5*5).toISOString() },
+      ];
+    }
+
+    function render(){
+      const q = elSearch.value.trim().toLowerCase();
+      let list = items.filter(it => !q || (
+        it.name.toLowerCase().includes(q) ||
+        it.tags.some(t => t.toLowerCase().includes(q))
+      ));
+
+      switch(elSort.value){
+        case 'price-asc': list.sort((a,b)=>a.price-b.price); break;
+        case 'price-desc': list.sort((a,b)=>b.price-a.price); break;
+        case 'name-asc': list.sort((a,b)=>a.name.localeCompare(b.name)); break;
+        case 'newest': default: list.sort((a,b)=> new Date(b.created)-new Date(a.created));
+      }
+
+      elGrid.innerHTML = '';
+      if(list.length===0){ elEmpty.hidden=false; return; } else { elEmpty.hidden=true; }
+
+      for(const it of list){
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+          <img class="thumb" alt="${escapeHtml(it.name)}" src="${escapeAttr(it.image||'')}" onerror="this.src=''; this.style.background='#0b0e18'" />
+          <div class="card-body">
+            <h4 class="name">${escapeHtml(it.name)}</h4>
+            <div class="row" style="justify-content:space-between">
+              <div class="price">${money(it.price)}</div>
+              <div class="muted">${(it.tags||[]).slice(0,2).map(t=>`#${escapeHtml(t)}`).join(' ')}</div>
+            </div>
+          </div>`;
+        card.addEventListener('click', ()=> openModal(it.id));
+        elGrid.appendChild(card);
+      }
+    }
+
+    function openModal(id){
+      const it = items.find(x=>x.id===id); if(!it) return;
+      modal.dataset.id = id;
+      mName.textContent = it.name;
+      mPrice.textContent = money(it.price);
+      mImage.src = it.image || '';
+      mImage.alt = it.name;
+      mTags.innerHTML = (it.tags||[]).map(t=>`<span class="tag">#${escapeHtml(t)}</span>`).join('');
+      mNotes.textContent = it.notes || '';
+      mLinks.innerHTML = (it.links||[]).map(url=>
+        `<a class="link-item" href="${escapeAttr(url)}" target="_blank" rel="noopener">🔗 <span>${escapeHtml(url)}</span></a>`
+      ).join('');
+      mAdded.textContent = new Date(it.created).toLocaleDateString();
+      modal.showModal();
+    }
+
+    function closeModal(){ modal.close(); }
+
+    function enterEditMode(on){
+      editMode = on ?? !editMode;
+      elPanel.hidden = !editMode;
+      elToggleEdit.textContent = editMode ? '✅ Edit mode ON' : '✏️ Edit mode';
+      elToggleEdit.classList.toggle('btn', true);
+      elToggleEdit.classList.toggle('secondary', !editMode);
+    }
+
+    function resetForm(){
+      editingId = null;
+      fName.value = '';
+      fPrice.value = '';
+      fImage.value = '';
+      fTags.value = '';
+      fNotes.value = '';
+      fLinks.value = '';
+      fName.focus();
+    }
+
+    function saveItem(){
+      const name = fName.value.trim();
+      const price = parseFloat(fPrice.value);
+      const image = fImage.value.trim();
+      const tags = fTags.value.split(',').map(s=>s.trim()).filter(Boolean);
+      const notes = fNotes.value.trim();
+      const links = fLinks.value.split(/\n+/).map(s=>s.trim()).filter(Boolean);
+      if(!name){ alert('Please enter a name'); return; }
+      if(isNaN(price)){ alert('Please enter a valid price (number)'); return; }
+
+      if(editingId){
+        const i = items.findIndex(x=>x.id===editingId);
+        if(i>-1){ items[i] = { ...items[i], name, price, image, tags, notes, links }; }
+      }else{
+        items.unshift({ id: uid(), name, price, image, notes, tags, links, created:new Date().toISOString() });
+      }
+      save(); render(); resetForm();
+    }
+
+    function fillFormFrom(id){
+      const it = items.find(x=>x.id===id); if(!it) return;
+      editingId = id;
+      fName.value = it.name || '';
+      fPrice.value = it.price ?? '';
+      fImage.value = it.image || '';
+      fTags.value = (it.tags||[]).join(', ');
+      fNotes.value = it.notes || '';
+      fLinks.value = (it.links||[]).join('\n');
+      enterEditMode(true);
+      window.scrollTo({top: document.body.scrollHeight, behavior:'smooth'});
+    }
+
+    function deleteItem(id){
+      if(!confirm('Delete this item?')) return;
+      items = items.filter(x=>x.id!==id);
+      save(); render(); closeModal();
+    }
+
+    function escapeHtml(str=''){ return str.replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+    function escapeAttr(str=''){ return str.replace(/"/g,'&quot;'); }
+
+    // Handlers
+    elSort.addEventListener('change', render);
+    elSearch.addEventListener('input', render);
+    elToggleEdit.addEventListener('click', ()=> enterEditMode());
+    saveBtn.addEventListener('click', saveItem);
+    resetBtn.addEventListener('click', resetForm);
+
+    mClose.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e)=>{ if(e.target===modal) closeModal(); });
+    mEdit.addEventListener('click', ()=>{ const id = modal.dataset.id; closeModal(); fillFormFrom(id); });
+    mDelete.addEventListener('click', ()=> deleteItem(modal.dataset.id));
+
+    exportBtn.addEventListener('click', ()=>{
+      const blob = new Blob([JSON.stringify(items, null, 2)], {type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'wishlist.json'; a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    importFile.addEventListener('change', async (e)=>{
+      const file = e.target.files?.[0]; if(!file) return;
+      try{
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if(!Array.isArray(data)) throw new Error('Invalid file');
+        items = data.map(x=>({
+          id: x.id || uid(),
+          name: String(x.name||'').trim(),
+          price: Number(x.price)||0,
+          image: String(x.image||''),
+          notes: String(x.notes||''),
+          tags: Array.isArray(x.tags)? x.tags : String(x.tags||'').split(',').map(s=>s.trim()).filter(Boolean),
+          links: Array.isArray(x.links)? x.links : String(x.links||'').split(/\n+/).map(s=>s.trim()).filter(Boolean),
+          created: x.created || new Date().toISOString()
+        }));
+        save(); render();
+        alert('Imported successfully.');
+      }catch(err){ alert('Could not import: '+ err.message); }
+      e.target.value='';
+    });
+
+    // Init
+    load(); render();
+  </script>
+</body>
+</html>
